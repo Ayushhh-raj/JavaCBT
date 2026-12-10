@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="64" y="64" width="384" height="384" rx="64" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" stroke-width="6"/>
+  <text x="256" y="236" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="800" font-size="136" fill="#ffffff" letter-spacing="-4">JAVA</text>
+  <rect x="128" y="280" width="256" height="68" rx="18" fill="#16a34a"/>
+  <text x="256" y="328" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="700" font-size="38" fill="#ffffff" letter-spacing="4">CBT PRO</text>
+</svg>

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="description" content="Offline-capable Core Java CBT Practice & Assessment System with 27 Topics, 544 Questions, IndexedDB Persistence, and 5-Sheet Excel Export." />
+  <title>Java Core CBT — Practice & Assessment System</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">{J}</div>
+        <div class="brand-text">
+          <h1>Java Core CBT</h1>
+          <span>27 Topics · 544 Questions</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="topics">
+          <span class="nav-icon">📚</span>
+          <span>Topic-Wise Exams</span>
+        </button>
+        <button class="nav-item" data-view="bank">
+          <span class="nav-icon">🗂️</span>
+          <span>Question Bank</span>
+        </button>
+        <button class="nav-item" data-view="exam" id="navExamBtn">
+          <span class="nav-icon">📝</span>
+          <span>Exam Interface</span>
+          <span id="activeExamPill" class="nav-pill hidden">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="results">
+          <span class="nav-icon">✅</span>
+          <span>Results &amp; Evaluation</span>
+          <span id="pendingEvalBadge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <span class="nav-icon">📈</span>
+          <span>Analytics &amp; Revision</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Backup, PDF &amp; Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="offline-status" id="networkStatusPill">
+          <span class="status-dot online"></span>
+          <span id="networkStatusText">Offline-Ready PWA</span>
+        </div>
+        <button id="pwaInstallBtn" class="btn btn-sm btn-outline full-width hidden">
+          ⬇ Install Desktop / Mobile App
+        </button>
+        <p class="storage-note">
+          Persisted locally in IndexedDB. Export backups regularly.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">☰</button>
+          <div>
+            <h2 id="pageTitle">Dashboard</h2>
+            <p id="pageSubtitle" class="topbar-subtitle">Core Java Interview Notebook · Performance Overview</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="resumeExamBannerBtn" class="btn btn-sm btn-warning hidden">
+            ⏱ Resume Active Exam
+          </button>
+          <button id="quickExcelExportBtn" class="btn btn-sm btn-success" title="Download 5-sheet Excel report">
+            📥 Export Excel (.xlsx)
+          </button>
+          <button id="quickBackupBtn" class="btn btn-sm btn-outline" title="Download JSON backup">
+            💾 Backup
+          </button>
+          <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle light and dark theme" title="Toggle Light / Dark Mode">
+            🌙
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content-area">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active">
+          <!-- Dual Percentage Separation Banner -->
+          <div class="banner-card">
+            <div class="banner-split">
+              <div>
+                <span class="eyebrow">Attempt Completion (Questions Solved)</span>
+                <div class="big-stat-row">
+                  <strong id="dashAttemptPct">0%</strong>
+                  <span id="dashAttemptFraction" class="muted">0 / 544 questions</span>
+                </div>
+                <div class="progress-track lg">
+                  <div id="dashAttemptBar" class="progress-fill blue" style="width: 0%"></div>
+                </div>
+              </div>
+              <div>
+                <span class="eyebrow">Evaluated Accuracy Score (Marks Obtained / Evaluated Marks)</span>
+                <div class="big-stat-row">
+                  <strong id="dashAccuracyPct">0%</strong>
+                  <span id="dashScoreFraction" class="muted">0 / 0 evaluated marks</span>
+                </div>
+                <div class="progress-track lg">
+                  <div id="dashAccuracyBar" class="progress-fill green" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="banner-meta" id="dashPendingBannerNote">
+              Pending subjective/coding evaluations are tracked separately and never counted as incorrect.
+            </div>
+          </div>
+
+          <!-- 11 KPI Cards -->
+          <div class="kpi-grid" id="dashboardKpiGrid"></div>
+
+          <!-- Charts & Quick Actions -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Question Status Breakdown</h3>
+                <span class="badge badge-muted">Live IndexedDB</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="dashDoughnutCanvas"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Progress by Question Type</h3>
+                <span class="badge badge-muted">544 Total</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="dashTypeCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Test Attempts</h3>
+                <button class="btn btn-xs btn-outline" data-goto="results">View All</button>
+              </div>
+              <div id="dashRecentAttempts" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Recommended Next Steps</h3>
+                <button class="btn btn-xs btn-outline" data-goto="topics">All 27 Topics</button>
+              </div>
+              <div id="dashRecommendations" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TOPIC-WISE EXAMS VIEW -->
+        <section id="view-topics" class="view">
+          <div class="toolbar card">
+            <div class="toolbar-row">
+              <input type="search" id="topicSearchInput" class="input" placeholder="Search 27 topics (e.g., Streams, Multithreading, Arrays)..." />
+              <select id="topicStatusFilter" class="select">
+                <option value="ALL">All Statuses</option>
+                <option value="Not Started">Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <select id="topicTypeFilter" class="select">
+                <option value="ALL">All Topic Types</option>
+                <option value="HAS_MCQ">Topics with MCQs (1–18)</option>
+                <option value="PROGRAM_SET">Program-Focused Sets (19–27)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="topicsGrid" class="topics-grid"></div>
+        </section>
+
+        <!-- 3. QUESTION BANK EXPLORER VIEW -->
+        <section id="view-bank" class="view">
+          <div class="toolbar card">
+            <div class="toolbar-row wrap">
+              <input type="search" id="bankSearchInput" class="input" placeholder="Search question text, code, or answer..." />
+              <select id="bankTopicFilter" class="select"></select>
+              <select id="bankTypeFilter" class="select">
+                <option value="ALL">All Question Types</option>
+                <option value="mcq">Objective MCQs (All Section A)</option>
+                <option value="MCQ">Conceptual MCQ</option>
+                <option value="Output Prediction">Output Prediction</option>
+                <option value="Error Identification">Error Identification</option>
+                <option value="True/False">True/False</option>
+                <option value="code">Java Coding (Section B)</option>
+                <option value="subjective">Interview Theory (Section C)</option>
+              </select>
+              <select id="bankEvalFilter" class="select">
+                <option value="ALL">All Statuses</option>
+                <option value="unattempted">Unattempted</option>
+                <option value="pending">Pending Evaluation</option>
+                <option value="correct">Correct</option>
+                <option value="partially_correct">Partially Correct</option>
+                <option value="incorrect">Incorrect</option>
+                <option value="revision">Marked for Revision</option>
+                <option value="manual_review">Needs Manual Review</option>
+              </select>
+            </div>
+            <div class="toolbar-meta" id="bankCountLabel">Showing 544 questions</div>
+          </div>
+
+          <div id="bankList" class="bank-list"></div>
+        </section>
+
+        <!-- 4. CBT EXAM INTERFACE VIEW -->
+        <section id="view-exam" class="view">
+          <!-- Empty state when no exam is running -->
+          <div id="examEmptyState" class="card empty-state">
+            <div class="empty-icon">📝</div>
+            <h3>No Active Exam Session</h3>
+            <p>Select any of the 27 topics from Topic-Wise Exams or launch a Revision / Weak Topics test to start a timed CBT session.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary" data-goto="topics">Browse Topics</button>
+              <button class="btn btn-outline" id="launchQuickPracticeBtn">Start Quick 10-MCQ Mix</button>
+            </div>
+          </div>
+
+          <!-- Active Exam Workspace -->
+          <div id="examWorkspace" class="exam-workspace hidden">
+            <div class="exam-header card">
+              <div class="exam-title-block">
+                <span class="badge badge-blue" id="examTopicBadge">Topic 1</span>
+                <h3 id="examTitleHeading">Java Fundamentals</h3>
+                <span class="autosave-pill" id="examAutosaveStatus">● Auto-saved</span>
+              </div>
+              <div class="exam-controls-block">
+                <div class="timer-box" id="examTimerBox" title="Remaining Exam Time">
+                  <span class="timer-label">Time Left</span>
+                  <strong id="examTimerDisplay">00:00</strong>
+                </div>
+                <button id="examPauseBtn" class="btn btn-sm btn-outline">⏸ Pause</button>
+                <button id="examExitBtn" class="btn btn-sm btn-outline">Save &amp; Exit</button>
+                <button id="examSubmitTopBtn" class="btn btn-sm btn-danger">Submit Test</button>
+              </div>
+            </div>
+
+            <div class="exam-body">
+              <!-- Left: Question Display & Editor -->
+              <div class="exam-main card">
+                <div class="question-meta-bar">
+                  <div class="q-meta-left">
+                    <span class="q-index-pill" id="examQCounter">Question 1 of 19</span>
+                    <span class="badge badge-purple" id="examQNumber">Q1</span>
+                    <span class="badge badge-muted" id="examQType">MCQ</span>
+                    <span class="badge badge-info" id="examQMarks">Max Marks: 1</span>
+                  </div>
+                  <label class="revision-toggle">
+                    <input type="checkbox" id="examRevisionCheckbox" />
+                    <span>Flag for Revision</span>
+                  </label>
+                </div>
+
+                <div class="question-prompt-area">
+                  <p id="examPromptText" class="question-prompt"></p>
+                  <pre id="examCodeSnippet" class="code-snippet hidden"><code></code></pre>
+                </div>
+
+                <!-- MCQ Options Area -->
+                <div id="examMcqArea" class="mcq-options hidden"></div>
+
+                <!-- Subjective Textarea Area -->
+                <div id="examSubjectiveArea" class="subjective-area hidden">
+                  <label for="examSubjectiveInput" class="field-label">Your Theory / Descriptive Answer (auto-saves immediately)</label>
+                  <textarea id="examSubjectiveInput" class="textarea subjective-editor" rows="10" placeholder="Write your structured interview answer here..."></textarea>
+                </div>
+
+                <!-- Java Code Editor Area -->
+                <div id="examCodeArea" class="code-editor-area hidden">
+                  <div class="code-editor-toolbar">
+                    <label for="examCodeInput" class="field-label">Java Code Editor (Tab inserts 4 spaces · auto-saves immediately)</label>
+                    <button type="button" id="insertJavaTemplateBtn" class="btn btn-xs btn-outline">Insert Java main() Boilerplate</button>
+                  </div>
+                  <div class="code-editor-shell">
+                    <pre id="examCodeGutter" class="code-gutter" aria-hidden="true">1</pre>
+                    <textarea id="examCodeInput" class="textarea code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" rows="14" placeholder="// Write your Java solution here..."></textarea>
+                  </div>
+                </div>
+
+                <!-- Bottom Action Bar -->
+                <div class="exam-action-bar">
+                  <div class="btn-row">
+                    <button id="examPrevBtn" class="btn btn-outline">← Previous</button>
+                    <button id="examClearBtn" class="btn btn-outline">Clear Response</button>
+                  </div>
+                  <div class="btn-row">
+                    <button id="examMarkReviewBtn" class="btn btn-warning">Mark for Review &amp; Next</button>
+                    <button id="examSaveNextBtn" class="btn btn-success">Save &amp; Next →</button>
+                    <button id="examNextBtn" class="btn btn-outline">Next →</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Question Palette -->
+              <aside class="exam-palette card">
+                <div class="palette-header">
+                  <h4>Question Palette</h4>
+                  <button id="examSubmitSideBtn" class="btn btn-sm btn-danger full-width">Submit Test</button>
+                </div>
+
+                <div class="palette-legend">
+                  <div class="legend-item"><span class="p-dot green"></span> Answered (<strong id="legendAnswered">0</strong>)</div>
+                  <div class="legend-item"><span class="p-dot red"></span> Not Answered (<strong id="legendNotAnswered">0</strong>)</div>
+                  <div class="legend-item"><span class="p-dot yellow"></span> Marked Review (<strong id="legendMarked">0</strong>)</div>
+                  <div class="legend-item"><span class="p-dot grey"></span> Not Visited (<strong id="legendNotVisited">0</strong>)</div>
+                </div>
+
+                <div id="examPaletteGrid" class="palette-grid"></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. RESULTS & SUBJECTIVE EVALUATION VIEW -->
+        <section id="view-results" class="view">
+          <!-- Latest Result Summary Card -->
+          <div id="latestResultContainer" class="card"></div>
+
+          <!-- Manual Subjective & Coding Evaluation Workbench -->
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Subjective &amp; Coding Evaluation Workbench</h3>
+                <p class="muted-sm">Compare your written answer or Java code against the PDF's official solution and award marks fairly.</p>
+              </div>
+              <div class="btn-row">
+                <select id="evalTopicFilter" class="select"></select>
+                <select id="evalStatusFilter" class="select">
+                  <option value="pending">Pending Evaluation</option>
+                  <option value="ALL_ATTEMPTED">All Attempted Subjective/Coding</option>
+                  <option value="partially_correct">Partially Correct</option>
+                  <option value="incorrect">Incorrect</option>
+                  <option value="correct">Correct</option>
+                </select>
+              </div>
+            </div>
+            <div id="evaluationList" class="eval-list"></div>
+          </div>
+
+          <!-- Attempt History Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Test Attempt History</h3>
+              <span class="badge badge-muted" id="attemptHistoryCount">0 Attempts</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Test ID</th>
+                    <th>Topic</th>
+                    <th>Date &amp; Time</th>
+                    <th>Attempted</th>
+                    <th>Evaluated Score</th>
+                    <th>Pending</th>
+                    <th>Time Taken</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="attemptHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ANALYTICS & REVISION VIEW -->
+        <section id="view-analytics" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Topic-Wise Performance Chart</h3>
+                <p class="muted-sm">Attempt Completion % (Blue) vs Evaluated Score % (Green/Yellow/Red) across all 27 topics</p>
+              </div>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="analyticsTopicsCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Strong Topics (Evaluated ≥ 70%)</h3>
+                <span class="badge badge-green">Evaluated Only</span>
+              </div>
+              <div id="strongTopicsList" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Weak Topics (Evaluated &lt; 70%)</h3>
+                <span class="badge badge-red">Needs Practice</span>
+              </div>
+              <div id="weakTopicsList" class="list-stack"></div>
+            </div>
+          </div>
+
+          <!-- Revision & Mistake Tracker -->
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Progress &amp; Revision Tracker</h3>
+                <p class="muted-sm">Review incorrect answers, pending evaluations, revision flags, or remaining questions.</p>
+              </div>
+              <div class="btn-row">
+                <div class="tab-group" id="revisionTabs">
+                  <button class="tab-btn active" data-revtab="incorrect">Incorrect</button>
+                  <button class="tab-btn" data-revtab="pending">Pending Eval</button>
+                  <button class="tab-btn" data-revtab="revision">Flagged Revision</button>
+                  <button class="tab-btn" data-revtab="unattempted">Pending Questions</button>
+                </div>
+                <button id="practiceRevisionSetBtn" class="btn btn-sm btn-primary">Practice Filtered Set</button>
+              </div>
+            </div>
+            <div id="revisionTrackerList" class="eval-list"></div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS, BACKUP & PDF PARSER VIEW -->
+        <section id="view-settings" class="view">
+          <div class="grid-2">
+            <!-- Marking & Timer Settings -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Marking &amp; Exam Timer Settings</h3>
+              </div>
+              <form id="settingsForm" class="form-stack">
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="setMcqMarks">Default MCQ Marks</label>
+                    <input type="number" id="setMcqMarks" class="input" min="0.5" step="0.5" required />
+                  </div>
+                  <div class="field">
+                    <label for="setCodeMarks">Default Coding Marks</label>
+                    <input type="number" id="setCodeMarks" class="input" min="1" step="0.5" required />
+                  </div>
+                  <div class="field">
+                    <label for="setTheoryMarks">Default Theory Marks</label>
+                    <input type="number" id="setTheoryMarks" class="input" min="1" step="0.5" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="setMcqMins">Mins per MCQ</label>
+                    <input type="number" id="setMcqMins" class="input" min="0.5" step="0.5" required />
+                  </div>
+                  <div class="field">
+                    <label for="setCodeMins">Mins per Coding Q</label>
+                    <input type="number" id="setCodeMins" class="input" min="1" step="1" required />
+                  </div>
+                  <div class="field">
+                    <label for="setTheoryMins">Mins per Theory Q</label>
+                    <input type="number" id="setTheoryMins" class="input" min="1" step="1" required />
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary">Save Preferences</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Excel Export & JSON Backup / Restore -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Excel Export, Backup &amp; Portability</h3>
+              </div>
+              <div class="alert alert-warning">
+                <strong>Important Data Safety Notice:</strong> Your answers, marks, and test history are saved locally in your browser's <strong>IndexedDB</strong>. Clearing browser site data or uninstalling the browser will erase local progress. Download regular JSON backups or Excel reports.
+              </div>
+              <div class="form-stack" style="margin-top: 12px;">
+                <div class="btn-row wrap">
+                  <button id="settingsExportExcelBtn" class="btn btn-success">📊 Download 5-Sheet Excel (.xlsx)</button>
+                  <button id="settingsBackupJsonBtn" class="btn btn-primary">💾 Export Full Backup (.json)</button>
+                </div>
+                <div class="field">
+                  <label for="restoreBackupInput">Restore Full Progress &amp; Question Bank from Backup (.json)</label>
+                  <input type="file" id="restoreBackupInput" accept=".json,application/json" class="input" />
+                </div>
+                <div class="muted-sm" id="lastBackupLabel">Last backup: Never</div>
+                <hr class="divider" />
+                <div class="btn-row">
+                  <button id="openResetModalBtn" class="btn btn-danger btn-outline">🗑 Reset All Progress (Requires Confirmation)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PDF / Study Material Parser -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>PDF / Study Material Parser &amp; Question Bank Importer</h3>
+                <p class="muted-sm">Your Core Java Notebook (27 topics, 544 questions) is already pre-loaded. Use this tool to parse another PDF/TXT/JSON study guide offline or merge additional topics.</p>
+              </div>
+            </div>
+            <div class="form-stack">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="pdfFileInput">Upload Study Material (.pdf, .txt, or .json)</label>
+                  <input type="file" id="pdfFileInput" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json" class="input" />
+                </div>
+                <div class="field">
+                  <label for="pdfImportMode">Import Mode</label>
+                  <select id="pdfImportMode" class="select">
+                    <option value="merge">Merge with Existing Question Bank</option>
+                    <option value="replace">Replace Question Bank (Keeps Answers for Matching IDs)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="pdfTextPreview">Or Paste Study Material Text Directly</label>
+                <textarea id="pdfTextPreview" class="textarea" rows="5" placeholder="Paste formatted study text (Topic 1: ..., Q1., P1., Th1., Answer Key...)"></textarea>
+              </div>
+              <div class="btn-row">
+                <button id="parseMaterialBtn" class="btn btn-primary">Analyze &amp; Preview Extraction</button>
+                <button id="commitParsedBankBtn" class="btn btn-success hidden">Import Extracted Questions</button>
+              </div>
+              <div id="pdfParseOutput" class="hidden"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Exam Launcher Config -->
+  <div id="examConfigModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="examConfigTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="examConfigTitle">Configure Topic Test</h3>
+        <button class="icon-btn modal-close" data-close-modal="examConfigModal">✕</button>
+      </div>
+      <div class="modal-body form-stack">
+        <p id="examConfigTopicDesc" class="muted"></p>
+        <div class="field">
+          <label for="examSectionSelect">Question Sections to Include</label>
+          <select id="examSectionSelect" class="select"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="examResumeMode">Attempt Mode</label>
+            <select id="examResumeMode" class="select">
+              <option value="continue">Continue / Keep Saved Progress</option>
+              <option value="fresh">Start Fresh Palette View (Answers Stay Safe)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="examDurationInput">Exam Timer (Minutes)</label>
+            <input type="number" id="examDurationInput" class="input" min="1" max="300" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="examConfigModal">Cancel</button>
+        <button id="confirmStartExamBtn" class="btn btn-primary">Start CBT Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Submit Confirmation -->
+  <div id="submitConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="submitConfirmTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="submitConfirmTitle">Confirm Final Test Submission</h3>
+        <button class="icon-btn modal-close" data-close-modal="submitConfirmModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Please review your question status summary before submitting. Once submitted, MCQs are auto-graded and subjective/coding answers enter your Evaluation Workbench.</p>
+        <div class="summary-grid" id="submitSummaryStats"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="submitConfirmModal">Return to Exam</button>
+        <button id="confirmFinalSubmitBtn" class="btn btn-danger">Confirm &amp; Submit Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Reset Progress Confirmation -->
+  <div id="resetConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetConfirmTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="resetConfirmTitle">Confirm Permanent Progress Reset</h3>
+        <button class="icon-btn modal-close" data-close-modal="resetConfirmModal">✕</button>
+      </div>
+      <div class="modal-body form-stack">
+        <div class="alert alert-danger">
+          This will permanently delete all saved answers, manual evaluations, and attempt history from IndexedDB. Export an Excel or JSON backup first!
+        </div>
+        <div class="field">
+          <label for="resetPhraseInput">Type <strong>RESET</strong> to confirm:</label>
+          <input type="text" id="resetPhraseInput" class="input" placeholder="Type RESET" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="resetConfirmModal">Cancel</button>
+        <button id="confirmResetBtn" class="btn btn-danger">Erase All Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Question Detail & Marks Config -->
+  <div id="questionDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qDetailTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="qDetailTitle">Question Details</h3>
+        <button class="icon-btn modal-close" data-close-modal="questionDetailModal">✕</button>
+      </div>
+      <div class="modal-body" id="qDetailBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="questionDetailModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Offline SheetJS library -->
+  <script src="./lib/xlsx.full.min.js"></script>
+  <!-- Main Application Controller -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
